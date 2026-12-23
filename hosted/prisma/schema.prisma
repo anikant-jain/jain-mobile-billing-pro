@@ -1,0 +1,242 @@
+generator client {
+ provider = "prisma-client-js"
+ output = "../generated/client"
+}
+datasource db {
+ provider = "sqlite"
+ url = env("DATABASE_URL")
+}
+
+model AdminUser {
+  id Int @id @default(1)
+  username String @unique
+  passwordHash String
+  sessions Session[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Session {
+  id String @id
+  adminId Int
+  admin AdminUser @relation(fields:[adminId], references:[id], onDelete:Cascade)
+  expires DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([expires])
+}
+
+model ShopSettings {
+  id Int @id @default(1)
+  data Json
+  nextInvoice Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Customer {
+  id String @id @default(cuid())
+  name String
+  phone String @unique
+  address String @default("")
+  email String @default("")
+  invoices Invoice[]
+  repairs RepairJob[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Supplier {
+  id String @id @default(cuid())
+  name String @unique
+  devices Device[]
+  products Product[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Device {
+  id String @id @default(cuid())
+  brand String
+  model String
+  data Json
+  cost Int
+  sellingPrice Int
+  status String @default("available")
+  supplierId String?
+  supplier Supplier? @relation(fields:[supplierId], references:[id])
+  identifiers Identifier[]
+  items InvoiceItem[]
+  transactions InventoryTransaction[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status])
+}
+
+model Identifier {
+  value String @id
+  slot Int
+  deviceId String
+  device Device @relation(fields:[deviceId], references:[id], onDelete:Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([deviceId,slot])
+}
+
+model Product {
+  id String @id @default(cuid())
+  sku String @unique
+  name String
+  category String
+  cost Int
+  sellingPrice Int
+  stock Int
+  threshold Int
+  supplierId String?
+  supplier Supplier? @relation(fields:[supplierId], references:[id])
+  items InvoiceItem[]
+  transactions InventoryTransaction[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model InventoryTransaction {
+  id String @id @default(cuid())
+  deviceId String?
+  device Device? @relation(fields:[deviceId],references:[id])
+  productId String?
+  product Product? @relation(fields:[productId],references:[id])
+  delta Int
+  reason String
+  invoiceId String?
+  invoice Invoice? @relation(fields:[invoiceId],references:[id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Invoice {
+  id String @id @default(cuid())
+  requestId String @unique
+  number String @unique
+  date DateTime @default(now())
+  customerId String
+  customer Customer @relation(fields:[customerId],references:[id])
+  customerInfo Json
+  shop Json
+  totals Json
+  taxMode String
+  status String @default("finalized")
+  cancelledAt DateTime?
+  items InvoiceItem[]
+  payments Payment[]
+  transactions InventoryTransaction[]
+  repairId String?
+  repair RepairJob? @relation(fields:[repairId],references:[id])
+  docUrl String?
+  pdfUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([date])
+}
+
+model InvoiceItem {
+  id String @id @default(cuid())
+  invoiceId String
+  invoice Invoice @relation(fields:[invoiceId],references:[id])
+  position Int
+  kind String
+  description String
+  quantity Int
+  unitPrice Int
+  discount Int
+  tax Int
+  total Int
+  cost Int
+  snapshot Json
+  deviceId String?
+  device Device? @relation(fields:[deviceId],references:[id])
+  productId String?
+  product Product? @relation(fields:[productId],references:[id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([invoiceId,position])
+}
+
+model Payment {
+  id String @id @default(cuid())
+  requestId String @unique
+  invoiceId String?
+  invoice Invoice? @relation(fields:[invoiceId],references:[id])
+  repairId String?
+  repair RepairJob? @relation(fields:[repairId],references:[id])
+  amount Int
+  method String
+  date DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([date])
+}
+
+model RepairJob {
+  id String @id @default(cuid())
+  number Int @unique
+  customerId String
+  customer Customer @relation(fields:[customerId],references:[id])
+  brand String
+  model String
+  imei String?
+  imei2 String?
+  problem String
+  status String @default("Received")
+  estimate Int
+  finalCost Int?
+  data Json
+  parts RepairPart[]
+  invoices Invoice[]
+  payments Payment[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([imei])
+  @@index([imei2])
+}
+
+model RepairPart {
+  id String @id @default(cuid())
+  jobId String
+  job RepairJob @relation(fields:[jobId],references:[id],onDelete:Cascade)
+  name String
+  cost Int
+  quantity Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Expense {
+  id String @id @default(cuid())
+  description String
+  category String
+  amount Int
+  date DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id String @id @default(cuid())
+  action String
+  entity String
+  detail String @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model GoogleSyncJob {
+  id String @id @default(cuid())
+  status String @default("pending")
+  attempts Int @default(0)
+  error String?
+  runAfter DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([status,runAfter])
+}

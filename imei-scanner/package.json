@@ -1,0 +1,23 @@
+{
+  "name": "jain-mobile-imei-scanner",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "assets": "node scripts/assets.js",
+    "dev": "npm run assets && vite --host 127.0.0.1",
+    "build": "npm run assets && vite build",
+    "test": "node --test test/*.test.js",
+    "test:browser": "npm run build && playwright test"
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "1.0.0",
+    "tesseract.js": "7.0.0",
+    "zxing-wasm": "3.1.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "bwip-js": "4.11.4",
+    "vite": "8.3.8"
+  }
+}
